@@ -59,14 +59,14 @@ async function loadProducts() {
 
 async function compare(id) {
   const { product, offers } = await api(`/products/${id}/offers`);
-  const priced = offers.filter(o => o.price !== null), best = priced[0].price;
+  const best = offers.find(o => o.price !== null && o.platform !== "xianyu").price;
   const self = offers.find(o => o.platform === "self");
   const demo = offers.some(o => o.demo);
   $("#compare").innerHTML = `<h3>${esc(product.name)} · 比价</h3>
     ${demo ? `<p class="muted">⚠️ 标“示例价”的是演示数据，不是该平台的真实价格。</p>` : ""}
     <p>${self.price === best ? "已录入的价格中，本店最低" : `本店比最低价贵 ${yuan(self.price - best)}`}${demo ? "（含示例价）" : ""}</p>
     ${offers.map(o => `<div class="row" style="margin:10px 0">
-      <span><b>${esc(o.name)}</b> ${o.price === best ? "🏷️最低" : ""}<br>
+      <span><b>${esc(o.name)}</b> ${o.price === best && o.platform !== "xianyu" ? "🏷️最低" : ""}<br>
         <span class="price">${o.price === null ? "暂无价格" : yuan(o.price)}</span>
         <span class="muted">${o.demo ? "示例价" : o.updated ? "录入于 " + new Date(o.updated * 1000).toLocaleDateString("zh-CN") : ""}</span></span>
       ${o.platform === "self"
