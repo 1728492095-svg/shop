@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>商家后台</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<header><h1>商家后台</h1><button data-view="products">商品</button><button data-view="orders">订单</button>
+  <button id="logout" hidden>退出</button></header>
+<main>
+  <form id="login" class="card" style="max-width:340px;margin:auto">
+    <p><input name="username" placeholder="商家账号" required autocomplete="username"></p>
+    <p><input name="password" type="password" placeholder="密码" required autocomplete="current-password"></p>
+    <button class="primary">登录</button></form>
+  <section id="products" class="list" hidden></section>
+  <section id="orders" class="list" hidden></section>
+</main>
+
+<dialog id="edit"><form id="productForm">
+  <h3>商品信息</h3>
+  <label>名称<input name="name" required maxlength="60"></label>
+  <label>分类<input name="category" required maxlength="20"></label>
+  <label>价格（元）<input name="price" type="number" step="0.01" min="0.01" required></label>
+  <label>库存<input name="stock" type="number" min="0" step="1" required></label>
+  <label>图标（一个表情）<input name="emoji" required maxlength="4"></label>
+  <label>描述<textarea name="description" required maxlength="500"></textarea></label>
+  <label><input name="active" type="checkbox" style="width:auto"> 上架销售</label>
+  <div class="row"><button type="button" class="close">取消</button><button class="primary">保存</button></div>
+</form></dialog>
+
+<dialog id="price"><form id="offerForm">
+  <h3>录入其他平台价格</h3>
+  <label>平台<select name="platform"><option value="taobao">淘宝/天猫</option><option value="jd">京东</option><option value="pdd">拼多多</option></select></label>
+  <label>价格（元，填 0 删除）<input name="price" type="number" step="0.01" min="0" required></label>
+  <label>商品链接（选填，https）<input name="url" type="url"></label>
+  <div class="row"><button type="button" class="close">关闭</button><button class="primary">保存</button></div>
+</form></dialog>
+<div id="toast"></div>
+
+<script src="/common.js"></script>
+<script>
+let list = [], editing = null, view = "products";
+const cents = v => Math.round(Number(v) * 100);
+
+async function show(name = view) {
+  view = name;
+  const ok = !!session?.is_admin;
+  $("#login").hidden = ok; $("#logout").hidden = !ok;
+  $("#products").hidden = !ok || view !== "products";
+  $("#orders").hidden = !ok || view !== "orders";
+  if (!ok) return;
+  if (view === "products") {
+    list = await api("/admin/products");
+    $("#products").innerHTML = `<p><button class="primary" data-edit="0">＋ 新增商品</button></p>` + list.map(p => `<div class="card row">
+      <span>${esc(p.emoji)} <b>${esc(p.name)}</b> <span class="muted">${esc(p.category)} · 库存 ${p.stock} · ${p.active ? "在售" : "已下架"}</span><br><span class="price">${yuan(p.price)}</span></span>
+      <span><button data-offer="${p.id}">比价录入</button> <button data-edit="${p.id}">编辑</button></span></div>`).join("");
+  } else {
+    const orders = await api("/admin/orders");
+    $("#orders").innerHTML = orders.map(o => orderCard(o, o.status === "待发货" ? `<button class="primary" data-ship="${o.id}">发货</button>` : "")).join("")
+      || `<p class="muted">还没有订单</p>`;
+  }
+}
+window.onSession = () => show();
+
+document.addEventListener("click", async e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  const d = b.dataset;
+  if (b.classList.contains("close")) b.closest("dialog").close();
+  else if (d.view) await show(d.view);
+  else if (b.id === "logout") { await api("/logout", {}); setSession(null); }
+  else if (d.ship) { await api(`/admin/orders/${d.ship}/ship`, {}); await show(); }
+  else if (d.offer) { editing = +d.offer; $("#offerForm").reset(); $("#price").showModal(); }
+  else if (d.edit !== undefined) {
+    editing = +d.edit;
+    const form = $("#productForm"), p = list.find(x => x.id === editing);
+    form.reset(); form.elements.active.checked = p ? !!p.active : true;
+    if (p) for (const k of ["name", "category", "stock", "emoji", "description"]) form.elements[k].value = p[k];
+    if (p) form.elements.price.value = (p.price / 100).toFixed(2);
+    $("#edit").showModal();
+  }
+});
+
+$("#login").addEventListener("submit", async e => {
+  e.preventDefault();
+  const data = await api("/login", Object.fromEntries(new FormData(e.target)));
+  if (!data.is_admin) return toast("这不是商家账号");
+  e.target.reset(); setSession(data);
+});
+$("#productForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const v = Object.fromEntries(new FormData(e.target));
+  const body = { ...v, price: cents(v.price), stock: Number(v.stock), active: e.target.elements.active.checked };
+  await api("/admin/products" + (editing ? "/" + editing : ""), body, editing ? "PUT" : "POST");
+  $("#edit").close(); await show(); toast("已保存");
+});
+$("#offerForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const v = Object.fromEntries(new FormData(e.target));
+  await api("/admin/offers", { ...v, product_id: editing, price: cents(v.price) });
+  toast("已保存");
+});
+show();
+</script>
+</body></html>

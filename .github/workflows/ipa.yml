@@ -1,0 +1,28 @@
+name: Build IPA
+on:
+  workflow_dispatch:
+    inputs:
+      server_url:
+        description: "商城服务器地址，例如 https://shop.example.com 或 http://192.168.1.10:8000"
+        required: true
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - name: Build unsigned IPA
+        working-directory: ios
+        env:
+          SERVER_URL: ${{ inputs.server_url }}
+        run: |
+          xcodegen generate
+          xcodebuild -project Shop.xcodeproj -scheme Shop -configuration Release -sdk iphoneos \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO SERVER_URL="$SERVER_URL" build
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/Shop.app Payload/
+          zip -qr Shop-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Shop-ipa
+          path: ios/Shop-unsigned.ipa
