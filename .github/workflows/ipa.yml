@@ -4,10 +4,6 @@ on:
     branches: [main]
     paths: ['ios/**', '.github/workflows/ipa.yml']
   workflow_dispatch:
-    inputs:
-      server_url:
-        description: "商城服务器地址，例如 https://shop.example.com 或 http://192.168.1.10:8000（可留空，在 App 里填）"
-        required: false
 permissions:
   contents: write
 jobs:
@@ -18,12 +14,12 @@ jobs:
       - run: brew install xcodegen
       - name: Build unsigned IPA
         working-directory: ios
-        env:
-          SERVER_URL: ${{ inputs.server_url }}
         run: |
           xcodegen generate
           xcodebuild -project Shop.xcodeproj -scheme Shop -configuration Release -sdk iphoneos \
-            -derivedDataPath build CODE_SIGNING_ALLOWED=NO SERVER_URL="$SERVER_URL" build
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+          test -f build/Build/Products/Release-iphoneos/Shop.app/offline.html
+          test -f build/Build/Products/Release-iphoneos/Shop.app/Assets.car
           mkdir Payload
           cp -R build/Build/Products/Release-iphoneos/Shop.app Payload/
           zip -qr Shop-unsigned.ipa Payload

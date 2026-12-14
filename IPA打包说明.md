@@ -1,17 +1,9 @@
-# 生成 iPhone 安装包（ipa）
+# iPhone 安装包（单机版）
 
-这个 App 是一个外壳，打开的是你的商城服务器。**服务器必须一直运行**，手机要能访问到它。
+单机版不需要服务器：商品和比价是内置示例数据，支付为模拟，订单只存在本机。没有账号登录和商家后台。
 
-1. 修改 ios 目录并推送后会自动打包；也可在仓库 Actions → Build IPA → Run workflow 手动运行。
-2. 完成后在仓库的 Releases 页面下载 Shop-unsigned.ipa。
-3. 首次打开 App 时填服务器地址。测试时在电脑上设置环境变量 HOST=0.0.0.0 后运行
-   `python server.py`，手机连同一个 Wi-Fi，填 `http://电脑的局域网IP:8000`。
-4. 正式使用请部署到有 HTTPS 域名的服务器。
+1. 改了网页或示例商品后运行 `python build_offline.py`，提交并推送，会自动打包。
+2. 在仓库的 Releases 页面下载 Shop-unsigned.ipa。
+3. 用 Sideloadly 或 AltStore 配合 Apple ID 签名安装。免费账号 7 天后过期。
 
-这个包没有签名，不能直接安装。可以用 Sideloadly 或 AltStore 配合你的 Apple ID 签名安装。
-   免费 Apple ID 签名 7 天后过期。要长期使用或上架 App Store，需要付费的苹果开发者账号。
-
-注意：只套网页的 App 上架审核时常被拒；卖实物商品可以用微信、支付宝收款。
-
-## 不想打包的替代办法
-iPhone 用 Safari 打开商城地址 → 分享 → 添加到主屏幕，就能像 App 一样从桌面打开。
+服务器版（server.py、deploy.sh）保留在仓库里，当前安装包不连接它。
