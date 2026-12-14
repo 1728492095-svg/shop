@@ -8,6 +8,8 @@ on:
       server_url:
         description: "商城服务器地址，例如 https://shop.example.com 或 http://192.168.1.10:8000（可留空，在 App 里填）"
         required: false
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: macos-latest
@@ -29,3 +31,11 @@ jobs:
         with:
           name: Shop-ipa
           path: ios/Shop-unsigned.ipa
+      - name: Publish to Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "build-${{ github.run_number }}" ios/Shop-unsigned.ipa \
+            --title "优选商城 安装包 ${{ github.run_number }}" \
+            --notes "未签名的 ipa，需用 Sideloadly 或 AltStore 签名后安装。" \
+            --target "${{ github.sha }}" --latest
