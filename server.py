@@ -300,6 +300,7 @@ TYPES = {"html": "text/html", "js": "text/javascript", "css": "text/css"}
 
 
 class Handler(BaseHTTPRequestHandler):
+    timeout = 30  # 防止慢连接长期占用线程
     def send(self, status, data, ctype="application/json"):
         self.send_response(status)
         self.send_header("Content-Type", ctype + "; charset=utf-8")
