@@ -1,5 +1,5 @@
 #!/bin/bash
-# 在 Ubuntu 22.04 / 24.04 服务器上一键部署优选商城。用法：sudo bash deploy.sh
+# 在 Ubuntu 22.04 / 24.04 服务器上一键部署Jack Shop。用法：sudo bash deploy.sh
 # 重复运行即为更新代码，数据库会保留。
 set -euo pipefail
 [ "$(id -u)" = 0 ] || { echo "请用 sudo bash deploy.sh 运行"; exit 1; }
