@@ -28,7 +28,7 @@ for old, new in [
     ('<script src="/common.js"></script>',
      f"<script>\n{read('static/common.js')}</script>\n<script>\n{data}{read('offline.js')}</script>"),
     ("<main>", '<main>\n  <p class="muted">比价导购：价格为示例，付款在对应的购物 App 里完成。</p>'),
-    ("</body>", f"<script>\n{read('offline_ui.js')}</script>\n</body>"),
+    ("</body>", f"<script>\n{read('offline_ui.js')}</script>\n<script>\n{read('tryon.js')}</script>\n</body>"),
 ]:
     assert html.count(old) == 1, old
     html = html.replace(old, new)
